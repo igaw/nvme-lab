@@ -6,7 +6,7 @@
 #   guest-root.sh --base DIR --out DIR --nbd N --hostnqn NQN --hostid ID
 #                 --nvme STAGE --dracut STAGE
 #                 [--lose-trsvcid PORT | --lose-nqn NQN] [--restart]
-#                 [--uptime SECONDS] [--fc DIR]
+#                 [--uptime SECONDS] [--fc DIR] [--busy-root]
 #
 # --base     guest-base.sh's directory
 # --out      the case's results directory: gets root.tar, vmlinuz,
@@ -24,6 +24,10 @@
 #            initrd gets nvme-lab's labfc module (DIR), an NVMe/FC target
 #            on nvme-fcloop that dracut's FC path connects
 # --uptime   seconds the guest waits before it powers off (default 5)
+# --busy-root  before the power-off, leave a process in uninterruptible
+#            I/O (a write to a suspended device-mapper device) on the root,
+#            so the shutdown initramfs can't unmount it; installs lvm2
+#            for dmsetup
 #
 # The initrd is built in the guest's root, with that dracut and its kernel,
 # to /boot/initrd.img-KVER, where dracut-shutdown.service finds it to go
@@ -37,7 +41,7 @@
 set -eu
 
 BASE='' OUT='' NBD='' HOSTNQN='' HOSTID='' NVME='' MODULE='' LOSE='' RESTART=''
-LOSE_NQN='' FC=''
+LOSE_NQN='' FC='' BUSY_ROOT=''
 UPTIME=5
 usage() { sed -n '6,8p' "$0" >&2; exit 2; }
 while [ $# -gt 0 ]; do
@@ -53,6 +57,7 @@ while [ $# -gt 0 ]; do
         --lose-nqn) LOSE_NQN=$2; shift ;;
         --fc) FC=$2; shift ;;
         --restart) RESTART=1 ;;
+        --busy-root) BUSY_ROOT=1 ;;
         --uptime) UPTIME=$2; shift ;;
         *) usage ;;
     esac
@@ -148,6 +153,10 @@ rm -rf "$MNT/usr/lib/dracut/modules.d"
 cp -a "$MODULE/." "$MNT/"
 chown -R 0:0 "$MNT/usr/lib/dracut"
 in_guest dracut --version
+if [ -n "$BUSY_ROOT" ]; then
+    in_guest sh -c 'dpkg -i /var/cache/lab-debs/lvm2/*.deb' >/dev/null \
+        || fail "installing lvm2"
+fi
 rm -rf "$MNT/var/cache/lab-debs"
 
 echo "== configuration"
@@ -249,6 +258,14 @@ if [ -n "$RESTART" ]; then
 fi
 dd if=/dev/zero of=/var/tmp/lab-data bs=1M count=32 2>/dev/null
 sleep $UPTIME
+if [ -n "$BUSY_ROOT" ]; then
+    dmsetup create lab-busy --table "0 8 zero"
+    dmsetup suspend lab-busy
+    systemctl start lab-busy-root.service
+    sleep 1
+    pid=\$(systemctl show -p MainPID --value lab-busy-root.service)
+    mark "busy root pid \$pid state \$(awk '{ print \$3 }' /proc/\$pid/stat)"
+fi
 mark "poweroff"
 systemctl poweroff --no-block
 EOF
@@ -266,6 +283,14 @@ ExecStart=/usr/local/sbin/lab-handover
 WantedBy=multi-user.target
 EOF
 systemctl --root="$MNT" enable lab-handover.service
+cat > "$MNT/etc/systemd/system/lab-busy-root.service" <<'EOF'
+[Unit]
+Description=nvme-lab: keep the root busy through the shutdown
+DefaultDependencies=no
+
+[Service]
+ExecStart=/bin/bash -c 'cd / && exec -a @lab-busy-root dd if=/dev/zero of=/dev/mapper/lab-busy bs=4096 count=1 oflag=direct'
+EOF
 
 echo "== initrd"
 KVER=$(ls "$MNT/lib/modules")

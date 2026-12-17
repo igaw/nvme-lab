@@ -121,6 +121,10 @@ nvme-discoverd takes the pre-OS connections over:
                                 # the kernel gives a path up; it must
                                 # come back as pre-os
     restart = true              # restart nvme-discoverd
+    busy_root = true            # a process the shutdown doesn't kill
+                                # keeps the root busy: it can't be
+                                # unmounted, and its controllers must
+                                # stay connected until the power-off
     shutdown_limit = 60
 
 With root = "fc", the root stays on the local disk, and the pre-OS
@@ -158,6 +162,7 @@ GUEST_KEYS = {'connect': str, 'config': str, 'fstab': str, 'lvm2': bool,
               'wait_online': bool, 'modules_load': bool, 'dirty_mb': int,
               'uptime': int, 'shutdown_limit': int, 'timeout': int,
               'root': str, 'paths': int, 'lose': bool, 'restart': bool,
+              'busy_root': bool,
               'network': str, 'legacy_units': bool, 'probe_units': dict}
 # The units guest.probe_units may start, by the name the guest reports
 GUEST_PROBE_UNITS = ('nvmf-connect@', 'nvmf-connect-nbft',
@@ -238,6 +243,9 @@ def load(path):
                 s.guest.get('connect', 'discoverd') != 'discoverd':
             raise ConfigError(f'{path}: a root on NVMe/TCP is handed over '
                               'to nvme-discoverd (guest.connect)')
+        if s.guest.get('busy_root') and s.guest.get('root') != 'nvme':
+            raise ConfigError(f'{path}: guest.busy_root goes with '
+                              'root = "nvme"')
         if s.guest.get('config', GUEST_CONFIG[0]) not in GUEST_CONFIG:
             raise ConfigError(f"{path}: guest.config must be one of "
                               f"{', '.join(GUEST_CONFIG)}")

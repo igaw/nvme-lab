@@ -259,6 +259,8 @@ def run_handover(cfg, host, s, tree, slot, env, name, out, module):
         image += ['--lose-trsvcid', env.trsvcid(last)]
     if g.get('restart'):
         image.append('--restart')
+    if g.get('busy_root'):
+        image.append('--busy-root')
     try:
         done = remote.run(cfg, host, image)
     finally:
@@ -380,6 +382,8 @@ def handover_verdict(s, facts, root_nqn):
                         f'more than {limit}s')
     umount, disc = facts.get('root_umount', '-'), \
         facts.get('pre_os_disconnect', '-')
+    if g.get('busy_root'):
+        return problems + busy_root_verdict(facts)
     if disc == '-':
         problems.append('the shutdown initramfs disconnected no pre-OS '
                         'controller')
@@ -405,6 +409,23 @@ def handover_verdict(s, facts, root_nqn):
         problems.append(f'console: {line}')
     if len(errors) > 3:
         problems.append(f"and {len(errors) - 3} more such lines")
+    return problems
+
+
+def busy_root_verdict(facts):
+    """What is wrong with the shutdown of a busy_root case: dracut can't
+    unmount the root and must not disconnect its controllers."""
+    problems = []
+    if not any('busy root' in e and 'state D' in e for e in facts['event']):
+        problems.append('the guest did not keep its root busy')
+    if not any('Cannot umount /oldroot' in e for e in facts['error']):
+        problems.append('the shutdown initramfs unmounted the busy root')
+    for r in facts['removed'][:2]:
+        problems.append(f'a controller was removed under the mounted '
+                        f'root: {r}')
+    errors = [e for e in facts['error'] if 'Cannot umount' not in e]
+    for line in errors[:3]:
+        problems.append(f'console: {line}')
     return problems
 
 

@@ -1,0 +1,11 @@
+# The shutdown initramfs can't unmount the root: a process the shutdown
+# doesn't kill keeps it busy. dracut must leave the root's controllers
+# connected until the power-off instead of removing them under the
+# mounted root.
+name = "hand-over of an NVMe/TCP root that can't be unmounted, shutdown"
+tags = ["handover", "guest", "pre-os", "nvme-cli-3"]
+
+[guest]
+root = "nvme"
+busy_root = true
+timeout = 420

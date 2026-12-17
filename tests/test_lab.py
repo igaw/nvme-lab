@@ -967,6 +967,33 @@ class ScenarioTest(unittest.TestCase):
         self.assertEqual(guest.verdict(s, guest.parse_state('mounted no\n')),
                          ['the guest did not mount /srv/data'])
 
+    def test_handover_busy_root(self):
+        s = scenario.load(self.write('[guest]\nroot = "nvme"\n'
+                                     'busy_root = true\n'))
+        nqn = 'nqn.lab:root'
+        state = (
+            'booted yes\n'
+            f'phase boot ctrl nvme0 tcp {nqn} trsvcid=4420 state=live '
+            'ctrl_loss_tmo=off owner=pre-os\n'
+            'phase boot preos lab.conf controller=x\n'
+            'phase boot service nvme-discoverd active\n'
+            'phase boot need_shutdown yes\n'
+            'poweroff yes\npowered_off yes\nshutdown_seconds 3\n'
+            'root_umount -\npre_os_disconnect -\n'
+            'error dracut Warning: Cannot umount /oldroot\n'
+            'event [   30.0] LAB-EVENT busy root pid 99 state D\n')
+        self.assertEqual(guest.handover_verdict(
+            s, guest.parse_handover(state), nqn), [])
+        removed = guest.parse_handover(state + 'removed 31.0 nvme0\n')
+        self.assertEqual(guest.handover_verdict(s, removed, nqn), [
+            'a controller was removed under the mounted root: 31.0 nvme0'])
+        unmounted = guest.parse_handover(state.replace(
+            'error dracut Warning: Cannot umount /oldroot\n', ''))
+        self.assertEqual(guest.handover_verdict(s, unmounted, nqn), [
+            'the shutdown initramfs unmounted the busy root'])
+        with self.assertRaisesRegex(ConfigError, 'busy_root'):
+            scenario.load(self.write('[guest]\nbusy_root = true\n'))
+
     def test_pre_os_conf(self):
         text = (self.STATE + 'pre-os-conf 0123456789abcdef.conf '
                 'controller=transport=tcp;traddr=10.0.2.2;trsvcid=4430\n')

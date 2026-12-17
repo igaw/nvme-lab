@@ -518,7 +518,8 @@ initrd (`manual`), as a root on the network wants.
 
 The guest reports after the boot, after `lose` (the controller of the
 last path is deleted, as when the kernel gives a path up) and after
-`restart` (nvme-discoverd), then powers off. `state.txt`: `booted`,
+`restart` (nvme-discoverd), then powers off. With `busy_root`, a
+process the shutdown doesn't kill keeps the root busy first. `state.txt`: `booted`,
 `phase PHASE ...` (the report: `ctrl` with owner and `ctrl_loss_tmo`,
 `preos` lines of `pre-os.conf`, nvme-discoverd's `unit`s with whether
 they have an `ExecStop=`, `service`s, `need_shutdown`), `poweroff`,
@@ -530,7 +531,9 @@ A case passes when the root's controllers have the owner `pre-os` and
 `ctrl_loss_tmo` off in every phase, their units have no `ExecStop=`,
 `pre-os.conf` names the connections, the lost path comes back, a
 restart changes nothing, and the shutdown initramfs disconnects them
-after the root is unmounted, cleanly and in time. All three pass with
+after the root is unmounted, cleanly and in time. With `busy_root`
+the shutdown initramfs can't unmount the root and must not disconnect
+any controller. All three pass with
 nvme-cli branch `pre-os-owner` and dracut branch `nvmf-pre-os-owner`.
 
 #### Dashboard
