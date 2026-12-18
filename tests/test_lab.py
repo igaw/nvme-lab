@@ -15,7 +15,8 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from nvmelab import (boot, ci, cli, config, copy, dashboard, faults,  # noqa: E402,E501
-                     guest, inventory, nbft, parity, remote, scenario, slots,
+                     guest, inventory, nbft, parity, release, remote,
+                     scenario, slots,
                      sync, target)
 from nvmelab.config import ConfigError  # noqa: E402
 
@@ -364,6 +365,22 @@ class CopyTest(unittest.TestCase):
                             (['x', 'nope:y'], "unknown host 'nope'")):
             with self.assertRaisesRegex(ConfigError, text):
                 copy.argv(self.cfg, paths)
+
+
+class ReleaseTest(unittest.TestCase):
+    def test_docker_argv(self):
+        argv = release.docker_argv('lib', 'cli', docs=False)
+        self.assertIn('/root/scratch/lib:/trees/libnvme:ro', argv)
+        self.assertIn('/root/scratch/cli:/trees/nvme-cli:ro', argv)
+        self.assertIn('NO_DOCS=1', argv)
+        self.assertEqual(argv[-1], 'release-test')
+        self.assertTrue(argv[-2].startswith('#!/bin/bash'))
+
+    def test_libnvme_only(self):
+        argv = release.docker_argv('lib')
+        self.assertFalse([a for a in argv if '/trees/nvme-cli' in a
+                          and a.startswith('/root')])
+        self.assertNotIn('NO_DOCS=1', argv)
 
 
 class BootTest(unittest.TestCase):

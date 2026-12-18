@@ -20,6 +20,8 @@ $L ci IMAGE NAME [--pull] [--network host] -- COMMAND
                                            # CI image on nvme, tree NAME
 $L parity NAME [-C TREE] [-r REF] [-w] [--set SET] [--only JOB...]
           [-j N] [--rm] [--pull] | --list  # CI parity, 4 jobs at a time
+$L release-test --libnvme NAME [--cli NAME] [--no-docs]
+                                           # release.sh of 1.x/2.x, dry
 $L ssh HOST [COMMAND...]                   # remote shell runs the words
 $L scratch HOST [--rm NAME...]             # list / remove scratch trees
 $L boot setup [--slots N] | run NAME [--slot N] [...] | teardown
@@ -47,7 +49,10 @@ $L boot nbft FILE [--nbft-ssns ...]        # write the NBFT of a case
   `--only JOB...` for a subset, `--dry-run` shows the commands, `--rm`
   removes the trees at the end.
 - The maintenance branches: `lab parity N --set cli-2.x` (nvme-cli 2.x)
-  or `--set libnvme-1.x` runs all jobs of their workflows.
+  or `--set libnvme-1.x` runs all jobs of their workflows. Before a
+  release or after a change to `scripts/release.sh`: sync both trees and
+  `lab release-test --libnvme LIB --cli CLI` (nothing is released; not
+  for nvme-cli master).
 - `ci` images: debian, tumbleweed, fedora, ... (`ghcr.io/linux-nvme/*`),
   for single runs (`lab ci debian N -- scripts/update-docs.sh`).
   `--pull` first if the image may be old. Default Docker network on

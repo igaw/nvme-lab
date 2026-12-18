@@ -35,6 +35,7 @@ CI parity, FreeBSD, NVMe/TCP between `nvme` and `nvmet`).
 | `setup/packages-*.txt` | packages per VM |
 | `bin/nvmet-target` | target in configfs: `up [--tls] [--no-auth]`, `add-subsys`, `del-subsys`, `status`, `down` |
 | `bin/nuke-kernel` | remove development kernels that aren't packages |
+| `release/release-test.sh` | what `lab release-test` runs: scripts/release.sh of libnvme 1.x and nvme-cli 2.x, with stub remotes |
 | `common/` | the host identity (hostnqn, hostid) `nvmet-target` allows by default |
 | `config/tlshd.conf` | tlshd with debug logging, for TLS debugging |
 | `docs/` | the testing guide, the inventory of the VMs, TLS/tlshd debugging notes, the old VMs and their backup |

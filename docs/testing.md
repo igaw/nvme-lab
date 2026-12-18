@@ -113,6 +113,28 @@ on the default Docker network have no DNS on `nvme`: a command that
 needs the network (apt, pip, a meson subproject) runs with `lab ci
 --network host`.
 
+### The release scripts of the maintenance branches
+
+`lab release-test` tests `scripts/release.sh` of libnvme 1.x and nvme-cli
+2.x before a release, or after a change to it. Nothing is released: it
+works on copies in a container, with a stub gpg and bare repositories as
+remotes.
+
+```
+lab sync nvme -C ~/libnvme -n rel-lib            # -w: uncommitted changes too
+lab sync nvme -C ~/nvme-cli -r upstream/nvme-cli-2.x -n rel-cli
+lab release-test --libnvme rel-lib --cli rel-cli [--no-docs]
+```
+
+It checks that a failure (dirty tree, wrong branch, existing tag,
+unreachable remote, failing documentation, the answer `n`) leaves the
+tree as it was, then releases the next minor version of libnvme and of
+nvme-cli with it: branch and tag pushed, the versions in `meson.build`,
+the new symbols in the version node of the release, and the version of
+the static binary. Without `--cli` it tests libnvme only. It takes about
+half a minute with `--no-docs`, else one and a half. nvme-cli master has a
+different release script (NEWS.md, completions), which this doesn't test.
+
 ### FreeBSD
 
 ```

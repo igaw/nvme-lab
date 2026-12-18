@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from . import (boot, ci, config, copy, dashboard, faults, inventory, parity,
-               remote, scenario, sync)
+               release, remote, scenario, sync)
 from .config import SCRATCH, ConfigError
 from .slots import Slot
 
@@ -95,6 +95,17 @@ def cmd_parity(cfg, args):
     return parity.run(cfg, host, args.name, jobs, log_dir, tree=args.tree,
                       ref=args.ref, worktree=args.worktree, pull=args.pull,
                       parallel=args.jobs, rm=args.rm)
+
+
+def cmd_release_test(cfg, args):
+    host = cfg.host(args.host) if args.host else cfg.ci_host()
+    if args.dry_run:
+        print(shlex.join(remote.ssh_argv(cfg, host, release.docker_argv(
+            args.libnvme, args.cli, args.image, not args.no_docs,
+            script='SCRIPT'))))
+        return 0
+    return release.run(cfg, host, args.libnvme, args.cli, args.image,
+                       not args.no_docs)
 
 
 def cmd_scratch(cfg, args):
@@ -339,6 +350,23 @@ def parser():
     s.add_argument('--dry-run', action='store_true',
                    help='print the ssh commands, sync and run nothing')
     s.set_defaults(fn=cmd_parity)
+
+    s = sub.add_parser('release-test', help='test the release script of '
+                       'libnvme 1.x and nvme-cli 2.x',
+                       description=release.__doc__,
+                       formatter_class=argparse.RawDescriptionHelpFormatter)
+    s.add_argument('--libnvme', required=True, metavar='TREE',
+                   help=f'the libnvme tree, {SCRATCH}/TREE')
+    s.add_argument('--cli', metavar='TREE', help='the nvme-cli 2.x tree, '
+                   f'{SCRATCH}/TREE (default: test libnvme only)')
+    s.add_argument('--no-docs', action='store_true',
+                   help="don't regenerate the documentation (faster)")
+    s.add_argument('--image', default='debian',
+                   help='the CI image (default: debian)')
+    s.add_argument('--host', help='default: the host with ci = true')
+    s.add_argument('--dry-run', action='store_true',
+                   help='print the ssh command, run nothing')
+    s.set_defaults(fn=cmd_release_test)
 
     s = sub.add_parser('boot', help='boot a QEMU guest from an NVMe/TCP '
                        'root, with dracut',
