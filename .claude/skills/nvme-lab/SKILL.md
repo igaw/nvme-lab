@@ -15,6 +15,7 @@ L=~/nvme-lab/bin/lab
 $L hosts                                   # nvme, nvmet, nvme-bsd
 $L inventory [HOST...]                     # read only; first thing in a session
 $L sync HOST [-C TREE] [-n NAME] [-w]      # git tree -> /root/scratch/NAME
+$L cp [-r] SRC... DST                      # scp; HOST:PATH on one side
 $L ci IMAGE NAME [--pull] -- COMMAND       # CI image on nvme, tree NAME
 $L parity NAME [-C TREE] [-r REF] [-w] [--only JOB...] [--pull]
                                            # CI parity: 4 jobs in parallel

@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import (boot, ci, config, dashboard, faults, inventory, parity,
+from . import (boot, ci, config, copy, dashboard, faults, inventory, parity,
                remote, scenario, sync)
 from .config import SCRATCH, ConfigError
 from .slots import Slot
@@ -54,6 +54,11 @@ def cmd_sync(cfg, args):
     sync.sync(cfg, cfg.host(args.host), tree=args.tree, name=args.name,
               ref=args.ref, worktree=args.worktree)
     return 0
+
+
+def cmd_cp(cfg, args):
+    return subprocess.run(copy.argv(cfg, args.path,
+                                    args.recursive)).returncode
 
 
 def cmd_ci(cfg, args):
@@ -261,6 +266,15 @@ def parser():
     s.add_argument('-w', '--worktree', action='store_true',
                    help='also the uncommitted changes')
     s.set_defaults(fn=cmd_sync)
+
+    s = sub.add_parser('cp', help='copy files to or from a host',
+                       usage='lab cp [-h] [-r] SRC... DST',
+                       description=copy.__doc__,
+                       formatter_class=argparse.RawDescriptionHelpFormatter)
+    s.add_argument('-r', '--recursive', action='store_true',
+                   help='copy directories')
+    s.add_argument('path', nargs='+', help='PATH or HOST:PATH')
+    s.set_defaults(fn=cmd_cp)
 
     s = sub.add_parser('ci', help="run a command in an nvme-cli CI image "
                        "on a synced tree",

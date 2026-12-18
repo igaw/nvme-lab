@@ -63,6 +63,9 @@ work) and a second sync is incremental; the build directory stays. The
 tags before the commit come along, so `git describe` gives the same
 version as on the workstation.
 
+Single files go with `lab cp`, e.g. `lab cp nvme:/root/scratch/x/log .`
+or `lab cp -r dir nvme:/root/scratch/`: scp with the lab's key.
+
 ### CI parity before a push
 
 nvme-cli's CI runs in its own images (`ghcr.io/linux-nvme/*`); `lab ci`

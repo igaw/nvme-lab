@@ -14,8 +14,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from nvmelab import (boot, ci, cli, config, dashboard, faults, guest,  # noqa: E402,E501
-                     inventory, nbft, parity, remote, scenario, slots,
+from nvmelab import (boot, ci, cli, config, copy, dashboard, faults,  # noqa: E402,E501
+                     guest, inventory, nbft, parity, remote, scenario, slots,
                      sync, target)
 from nvmelab.config import ConfigError  # noqa: E402
 
@@ -294,6 +294,33 @@ class SyncTest(unittest.TestCase):
             self.assertEqual(sync.tag_refspecs(d, 'v1.1'),
                              ['+refs/tags/v1.0:refs/tags/v1.0',
                               '+refs/tags/v1.1:refs/tags/v1.1'])
+
+
+class CopyTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = config.Config(hosts={'a': config.Host('a', 'a.lan')},
+                                 ssh_key='/k')
+
+    def test_to_host(self):
+        argv = copy.argv(self.cfg, ['x', './b:c', 'a:/root/scratch/'])
+        self.assertEqual(argv[0], 'scp')
+        self.assertEqual(argv[argv.index('-i') + 1], '/k')
+        self.assertEqual(argv[argv.index('--') + 1:],
+                         ['x', './b:c', 'root@a.lan:/root/scratch/'])
+        self.assertNotIn('-r', argv)
+
+    def test_from_host(self):
+        argv = copy.argv(self.cfg, ['a:log', '.'], recursive=True)
+        self.assertIn('-r', argv)
+        self.assertEqual(argv[-2:], ['root@a.lan:log', '.'])
+
+    def test_errors(self):
+        for paths, text in ((['x'], 'destination needed'),
+                            (['x', 'y'], 'HOST:PATH'),
+                            (['a:x', 'a:y'], 'HOST:PATH'),
+                            (['x', 'nope:y'], "unknown host 'nope'")):
+            with self.assertRaisesRegex(ConfigError, text):
+                copy.argv(self.cfg, paths)
 
 
 class BootTest(unittest.TestCase):
