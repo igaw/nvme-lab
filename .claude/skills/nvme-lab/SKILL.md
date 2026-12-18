@@ -30,7 +30,8 @@ $L boot nbft FILE [--nbft-ssns ...]        # write the NBFT of a case
 
 - `sync` pushes HEAD (or `-r REF`) with git and checks it out detached:
   a real git checkout, incremental, build dir kept. `-w` also copies
-  uncommitted changes. NAME defaults to the tree's directory name; use
+  uncommitted changes. The tags come along (`git describe` works).
+  NAME defaults to the tree's directory name; use
   the branch or PR (`pr-4376`).
 - CI parity for an nvme-cli PR before pushing: `lab parity N` (run in
   the nvme-cli tree, or `-C TREE`; `-r BRANCH` for a branch that isn't

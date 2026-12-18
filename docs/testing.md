@@ -59,7 +59,9 @@ lab ssh nvme 'cd /root/scratch/pr-4376 && meson setup .build && \
 
 `lab sync` pushes the commit with git and checks it out detached, so
 the tree on the VM is a real git checkout (scripts that call git
-work) and a second sync is incremental; the build directory stays.
+work) and a second sync is incremental; the build directory stays. The
+tags before the commit come along, so `git describe` gives the same
+version as on the workstation.
 
 ### CI parity before a push
 

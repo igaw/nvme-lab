@@ -281,6 +281,21 @@ class SyncTest(unittest.TestCase):
             self.assertEqual(delete, b'gone\0')
 
 
+    def test_tag_refspecs(self):
+        with tempfile.TemporaryDirectory() as d:
+            def git(*args):
+                subprocess.run(['git', '-C', d, '-c', 'user.name=t',
+                                '-c', 'user.email=t@t', *args], check=True,
+                               capture_output=True)
+            git('init', '-q')
+            for tag in ('v1.0', 'v1.1', 'v2.0'):
+                git('commit', '-q', '--allow-empty', '-m', tag)
+                git('tag', tag)
+            self.assertEqual(sync.tag_refspecs(d, 'v1.1'),
+                             ['+refs/tags/v1.0:refs/tags/v1.0',
+                              '+refs/tags/v1.1:refs/tags/v1.1'])
+
+
 class BootTest(unittest.TestCase):
     TARGET = ('192.0.2.30', '4421')
 

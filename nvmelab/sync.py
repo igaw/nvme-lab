@@ -1,11 +1,12 @@
 """'lab sync': put a local git tree on a host, as a git checkout in
 /root/scratch/NAME.
 
-The commit is pushed with git (fast, only what's new), then checked
-out detached. With --worktree, the uncommitted changes go on top:
-changed and untracked files (not the ignored ones) are copied with
-tar, deleted ones are deleted. The build directory on the host stays,
-so a rebuild after a sync is incremental.
+The commit and the tags before it are pushed with git (fast, only
+what's new), then the commit is checked out detached; 'git describe'
+says the same there as here. With --worktree, the uncommitted changes
+go on top: changed and untracked files (not the ignored ones) are
+copied with tar, deleted ones are deleted. The build directory on the
+host stays, so a rebuild after a sync is incremental.
 """
 
 import os
@@ -60,6 +61,12 @@ def describe_tags(top, sha):
             tag('--abbrev=0', '--match', 'v[0-9]*')]
 
 
+def tag_refspecs(top, sha):
+    """Refspecs of the tags 'git describe' can find from SHA."""
+    tags = git_text(top, 'tag', '--merged', sha).splitlines()
+    return [f'+refs/tags/{t}:refs/tags/{t}' for t in tags]
+
+
 def parse_describe(text):
     """(exact tag or None, major version or None) of a lab-describe."""
     lines = (text.splitlines() + ['', ''])[:2]
@@ -86,12 +93,13 @@ def sync(cfg, host, tree='.', name=None, ref='HEAD', worktree=False,
                '{ [ -d .git ] || git init -q; }', check=True)
     env = dict(os.environ, GIT_SSH_COMMAND=remote.git_ssh_command(cfg))
     subprocess.run(['git', '-C', top, 'push', '-q', '--force',
-                    f'ssh://{host.login}{dest}', f'{sha}:refs/lab/sync'],
+                    f'ssh://{host.login}{dest}', f'{sha}:refs/lab/sync',
+                    *tag_refspecs(top, sha)],
                    check=True, env=env)
     remote.run(cfg, host, f'git -C {q} checkout -q -f --detach {sha}',
                check=True)
-    # Only the commit is pushed, not the tags: record what 'git describe'
-    # says here, for the lab tools that need a tree's version.
+    # The version for the lab tools: they read it without git, and a tag
+    # left by an earlier sync of the same tree doesn't confuse them.
     describe = '\n'.join(describe_tags(top, sha)) + '\n'
     remote.run(cfg, host, f'cat > {q}/.git/lab-describe',
                input=describe.encode(), check=True)
