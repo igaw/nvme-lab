@@ -16,9 +16,10 @@ $L hosts                                   # nvme, nvmet, nvme-bsd
 $L inventory [HOST...]                     # read only; first thing in a session
 $L sync HOST [-C TREE] [-n NAME] [-w]      # git tree -> /root/scratch/NAME
 $L cp [-r] SRC... DST                      # scp; HOST:PATH on one side
-$L ci IMAGE NAME [--pull] -- COMMAND       # CI image on nvme, tree NAME
-$L parity NAME [-C TREE] [-r REF] [-w] [--only JOB...] [--pull]
-                                           # CI parity: 4 jobs in parallel
+$L ci IMAGE NAME [--pull] [--network host] -- COMMAND
+                                           # CI image on nvme, tree NAME
+$L parity NAME [-C TREE] [-r REF] [-w] [--set SET] [--only JOB...]
+          [-j N] [--rm] [--pull] | --list  # CI parity, 4 jobs at a time
 $L ssh HOST [COMMAND...]                   # remote shell runs the words
 $L scratch HOST [--rm NAME...]             # list / remove scratch trees
 $L boot setup [--slots N] | run NAME [--slot N] [...] | teardown
@@ -43,11 +44,14 @@ $L boot nbft FILE [--nbft-ssns ...]        # write the NBFT of a case
   (valgrind, with `ulimit -n 4096`: valgrind refuses docker's huge fd
   limit). One PASS/FAIL line per job with the test counts; full logs in
   `~/.cache/nvme-lab/parity/N/JOB.log`. The trees stay for the next run.
-  `--only JOB...` for a subset, `--dry-run` shows the commands.
+  `--only JOB...` for a subset, `--dry-run` shows the commands, `--rm`
+  removes the trees at the end.
+- The maintenance branches: `lab parity N --set cli-2.x` (nvme-cli 2.x)
+  or `--set libnvme-1.x` runs all jobs of their workflows.
 - `ci` images: debian, tumbleweed, fedora, ... (`ghcr.io/linux-nvme/*`),
   for single runs (`lab ci debian N -- scripts/update-docs.sh`).
   `--pull` first if the image may be old. Default Docker network on
-  nvme has no DNS: for apt/pip use `docker run --network host` via ssh.
+  nvme has no DNS: for apt/pip or a subproject add `--network host`.
 - nvme has docker, not podman. Screenshots of a static HTML page (no
   browser on the workstation): copy the site to `/root/scratch/N` and run
   the bundled Chromium of `mcr.microsoft.com/playwright/python:v1.58.0-noble`

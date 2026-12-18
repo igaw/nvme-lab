@@ -92,14 +92,26 @@ debian and tumbleweed `build.sh -b release -c gcc`, debian `build.sh -m
 muon`, and debian `build.sh -b release -c clang -x` under valgrind (with
 `ulimit -n 4096`: valgrind refuses docker's huge fd limit). It prints one
 PASS/FAIL line per job with the test counts, and keeps the full logs in
-`~/.cache/nvme-lab/parity/pr-4376/` and the trees for the next run.
+`~/.cache/nvme-lab/parity/pr-4376/` and the trees for the next run
+(`--rm` removes them). `-j N` runs N jobs at a time, default 4.
+
+The maintenance branches have their own job sets, what their CI
+workflows run: the gcc/clang matrix under valgrind, the cross builds
+(armhf, s390x, ppc64le), fallback, muon, docs, and the static and distro
+builds of nvme-cli or the libdbus build of libnvme:
+
+```
+lab parity --list                                # all sets and jobs
+lab parity cli2 -C ~/nvme-cli -r BRANCH --set cli-2.x --rm
+lab parity lib1 -C ~/libnvme --set libnvme-1.x --only s390x libdbus
+```
 
 `--pull` gets the newest image first (CI always uses the newest);
 `--dry-run` prints the command. `build.sh` removes its build directory
 first, so these runs don't disturb a `.build` of your own. Containers
 on the default Docker network have no DNS on `nvme`: a command that
-needs the network (apt, pip) runs with `lab ssh nvme 'docker run
---network host ...'`.
+needs the network (apt, pip, a meson subproject) runs with `lab ci
+--network host`.
 
 ### FreeBSD
 

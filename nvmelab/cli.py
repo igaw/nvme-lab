@@ -67,7 +67,8 @@ def cmd_ci(cfg, args):
     command = ' '.join(args.command)
     if not command:
         raise ConfigError('no command (lab ci IMAGE NAME -- COMMAND)')
-    argv = ci.ci_argv(cfg, host, args.image, src, command, pull=args.pull)
+    argv = ci.ci_argv(cfg, host, args.image, src, command, pull=args.pull,
+                      network=args.network)
     if args.dry_run:
         print(shlex.join(argv))
         return 0
@@ -75,8 +76,16 @@ def cmd_ci(cfg, args):
 
 
 def cmd_parity(cfg, args):
+    if args.list:
+        for name, table in parity.SETS.items():
+            print(f'{name}:')
+            for job in table:
+                print(f'  {job.name:<13} {job.image:<21} {job.command}')
+        return 0
+    if not args.name:
+        raise ConfigError('no NAME for the trees (lab parity NAME)')
     host = cfg.host(args.host) if args.host else cfg.ci_host()
-    jobs = parity.select(args.only)
+    jobs = parity.select(args.only, args.set)
     log_dir = args.log_dir or parity.default_log_dir(args.name)
     if args.dry_run:
         for job in jobs:
@@ -84,7 +93,8 @@ def cmd_parity(cfg, args):
                   f'{shlex.join(parity.job_argv(cfg, host, args.name, job))}')
         return 0
     return parity.run(cfg, host, args.name, jobs, log_dir, tree=args.tree,
-                      ref=args.ref, worktree=args.worktree, pull=args.pull)
+                      ref=args.ref, worktree=args.worktree, pull=args.pull,
+                      parallel=args.jobs, rm=args.rm)
 
 
 def cmd_scratch(cfg, args):
@@ -278,8 +288,8 @@ def parser():
 
     s = sub.add_parser('ci', help="run a command in an nvme-cli CI image "
                        "on a synced tree",
-                       usage='lab ci [-h] [--host HOST] [--pull] [--dry-run] '
-                       'IMAGE NAME -- COMMAND...',
+                       usage='lab ci [-h] [--host HOST] [--pull] '
+                       '[--network NET] [--dry-run] IMAGE NAME -- COMMAND...',
                        description=ci.__doc__ + '\nCOMMAND is shell code, '
                        'run in the tree. Example:\n  lab ci debian wt-4351 '
                        '-- scripts/build.sh -b release -c gcc',
@@ -289,6 +299,8 @@ def parser():
     s.add_argument('name', help=f'the tree, {SCRATCH}/NAME')
     s.set_defaults(command=[])
     s.add_argument('--host', help='default: the host with ci = true')
+    s.add_argument('--network', metavar='NET', help="docker's network; "
+                   "'host' for a command that downloads something")
     s.add_argument('--pull', action='store_true',
                    help='pull the newest image first')
     s.add_argument('--dry-run', action='store_true',
@@ -299,7 +311,8 @@ def parser():
                        'tree, in parallel',
                        description=parity.__doc__,
                        formatter_class=argparse.RawDescriptionHelpFormatter)
-    s.add_argument('name', help='base name of the trees, NAME-JOB in '
+    s.add_argument('name', nargs='?',
+                   help='base name of the trees, NAME-JOB in '
                    f'{SCRATCH}')
     s.add_argument('-C', '--tree', default='.',
                    help='the local git tree (default: .)')
@@ -307,9 +320,17 @@ def parser():
                    help='commit to test (default: HEAD)')
     s.add_argument('-w', '--worktree', action='store_true',
                    help='also the uncommitted changes')
+    s.add_argument('--set', choices=parity.SETS, default='master',
+                   help='the jobs to run (default: master)')
     s.add_argument('--only', nargs='+', metavar='JOB',
-                   help='run only these jobs: ' +
-                   ', '.join(j.name for j in parity.JOBS))
+                   help='run only these jobs of the set')
+    s.add_argument('--list', action='store_true',
+                   help='list the sets and their jobs, run nothing')
+    s.add_argument('-j', '--jobs', type=positive, default=parity.PARALLEL,
+                   metavar='N', help='run N jobs at a time (default: '
+                   f'{parity.PARALLEL})')
+    s.add_argument('--rm', action='store_true',
+                   help='remove the trees when the jobs are done')
     s.add_argument('--pull', action='store_true',
                    help='pull the newest images first')
     s.add_argument('--log-dir', help='default: '

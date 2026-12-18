@@ -15,17 +15,20 @@ def image_ref(image):
     return f'{REGISTRY}/{image}'
 
 
-def docker_argv(image, src, command, pull=False):
+def docker_argv(image, src, command, pull=False, network=None):
     # The tree belongs to root on the host, the container's git refuses
     # it without safe.directory.
     inner = 'git config --global --add safe.directory /src && ' + command
     argv = ['docker', 'run', '--rm']
     if pull:
         argv += ['--pull', 'always']
+    if network:
+        argv += ['--network', network]
     argv += ['-v', f'{src}:/src', '-w', '/src', image_ref(image),
              'sh', '-c', inner]
     return argv
 
 
-def ci_argv(cfg, host, image, src, command, pull=False):
-    return remote.ssh_argv(cfg, host, docker_argv(image, src, command, pull))
+def ci_argv(cfg, host, image, src, command, pull=False, network=None):
+    return remote.ssh_argv(cfg, host, docker_argv(image, src, command, pull,
+                                                  network))

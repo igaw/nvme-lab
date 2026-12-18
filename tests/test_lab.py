@@ -220,6 +220,49 @@ class ParityTest(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, "unknown job 'x'"):
             parity.select(['x'])
 
+    def test_sets(self):
+        for name, table in parity.SETS.items():
+            names = [j.name for j in table]
+            self.assertEqual(len(names), len(set(names)), name)
+        self.assertEqual(parity.SETS['master'], parity.JOBS)
+        jobs = parity.select(['s390x', 'libdbus'], 'libnvme-1.x')
+        self.assertEqual([(j.name, j.image, j.network) for j in jobs],
+                         [('s390x', 'ubuntu-cross-s390x', 'host'),
+                          ('libdbus', 'debian', 'host')])
+        with self.assertRaisesRegex(ConfigError, "unknown job 'libdbus'"):
+            parity.select(['libdbus'], 'cli-2.x')
+
+    def run_jobs(self, commands, **kwargs):
+        """parity.run() with local shell commands for the jobs."""
+        jobs = [parity.Job(n, 'debian', c) for n, c in commands]
+        log = []
+        with (tempfile.TemporaryDirectory() as d,
+              unittest.mock.patch.object(sync, 'sync'),
+              unittest.mock.patch.object(remote, 'run') as run,
+              unittest.mock.patch.object(
+                  parity, 'job_argv',
+                  lambda cfg, host, name, job: ['sh', '-c', job.command])):
+            rc = parity.run(None, None, 'pr-1', jobs, d, log=log.append,
+                            **kwargs)
+        return rc, log, run
+
+    def test_run_reports_every_job(self):
+        rc, log, run = self.run_jobs([('a', "echo 'Ok: 3'"), ('b', 'exit 3'),
+                                      ('c', 'true')], parallel=2)
+        self.assertEqual(rc, 1)
+        lines = {ln.split()[0]: ln for ln in log[1:]}
+        self.assertEqual(set(lines), {'a', 'b', 'c'})
+        self.assertIn('PASS           3 ok', lines['a'])
+        self.assertIn('FAIL (exit 3)', lines['b'])
+        run.assert_not_called()
+
+    def test_run_removes_trees(self):
+        rc, _, run = self.run_jobs([('a', 'true'), ('b', 'true')], rm=True)
+        self.assertEqual(rc, 0)
+        self.assertEqual(run.call_args.args[2],
+                         ['rm', '-rf', '--', '/root/scratch/pr-1-a',
+                          '/root/scratch/pr-1-b'])
+
     def test_tree_name(self):
         job = parity.select(['tw'])[0]
         self.assertEqual(parity.tree_name('pr-1', job), 'pr-1-tw')
@@ -1432,6 +1475,22 @@ class CliTest(unittest.TestCase):
                                   '--dry-run')
         self.assertEqual(rc, 2)
         self.assertIn("unknown job 'nope'", err)
+
+    def test_parity_set_dry_run(self):
+        rc, out, _ = self.run_cli('parity', 'x', '--set', 'cli-2.x',
+                                  '--only', 'static', '--dry-run')
+        self.assertEqual(rc, 0)
+        docker = shlex.split(shlex.split(out.split(': ', 1)[1])[-1])
+        self.assertEqual(docker[docker.index('--network') + 1], 'host')
+        self.assertTrue(docker[-1].endswith('scripts/build.sh static'))
+
+    def test_parity_list(self):
+        rc, out, _ = self.run_cli('parity', '--list')
+        self.assertEqual(rc, 0)
+        self.assertIn('libnvme-1.x:', out)
+        rc, _, err = self.run_cli('parity')
+        self.assertEqual(rc, 2)
+        self.assertIn('no NAME', err)
 
     def test_ci_needs_command(self):
         rc, _, err = self.run_cli('ci', 'debian', 't', '--dry-run')
