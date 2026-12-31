@@ -36,7 +36,7 @@ from .slots import BOOT_DIR, CONTAINER_DIR
 
 GUEST_DIR = f'{BOOT_DIR}/debian'
 GUEST_DIR_CONTAINER = f'{CONTAINER_DIR}/debian'
-BUILD_IMAGE = 'ghcr.io/linux-nvme/debian:latest'
+BUILD_IMAGE = 'ghcr.io/linux-nvme/containers/nvme-cli-debian:latest'
 DATA_UUID = '5a3e9f0c-7d2b-4e61-9c8a-1f4b6d2e8a70'
 # The nvme-cli of Debian 13, the guest's package
 PACKAGE_MAJOR = 2

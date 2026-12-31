@@ -20,9 +20,9 @@ set -eu
 
 [ $# -eq 1 ] || { echo "usage: $0 DIR" >&2; exit 2; }
 DIR=$1
-IMAGE=ghcr.io/linux-nvme/debian:latest
+IMAGE=ghcr.io/linux-nvme/containers/nvme-cli-debian:latest
 # Bump when the image changes
-REV=5
+REV=6
 [ -f "$DIR/base.qcow2" ] && grep -qx "rev $REV" "$DIR/version" 2>/dev/null \
     && exit 0
 rm -f "$DIR/base.qcow2"

@@ -3,16 +3,17 @@ on a tree that 'lab sync' put there."""
 
 from . import remote
 
-REGISTRY = 'ghcr.io/linux-nvme'
+REGISTRY = 'ghcr.io/linux-nvme/containers'
 
 
 def image_ref(image):
-    """debian -> ghcr.io/linux-nvme/debian:latest; a full ref stays."""
+    """debian -> ghcr.io/linux-nvme/containers/nvme-cli-debian:latest;
+    a full ref stays."""
     if '/' in image:
         return image
     if ':' not in image:
         image += ':latest'
-    return f'{REGISTRY}/{image}'
+    return f'{REGISTRY}/nvme-cli-{image}'
 
 
 def docker_argv(image, src, command, pull=False, network=None):

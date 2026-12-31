@@ -170,9 +170,9 @@ class InventoryTest(unittest.TestCase):
 class CiTest(unittest.TestCase):
     def test_image_ref(self):
         self.assertEqual(ci.image_ref('debian'),
-                         'ghcr.io/linux-nvme/debian:latest')
+                         'ghcr.io/linux-nvme/containers/nvme-cli-debian:latest')
         self.assertEqual(ci.image_ref('fedora:41'),
-                         'ghcr.io/linux-nvme/fedora:41')
+                         'ghcr.io/linux-nvme/containers/nvme-cli-fedora:41')
         self.assertEqual(ci.image_ref('docker.io/x/y:1'), 'docker.io/x/y:1')
 
     def test_docker_argv(self):
@@ -1476,7 +1476,7 @@ class CliTest(unittest.TestCase):
             self.assertEqual(argv[argv.index('--') - 1], 'root@a.lan')
             docker = shlex.split(argv[-1])
             self.assertIn(f'/root/scratch/pr-1-{tree}:/src', docker)
-        self.assertIn('ghcr.io/linux-nvme/tumbleweed:latest',
+        self.assertIn('ghcr.io/linux-nvme/containers/nvme-cli-tumbleweed:latest',
                       shlex.split(shlex.split(
                           lines[1].split(': ', 1)[1])[-1]))
 

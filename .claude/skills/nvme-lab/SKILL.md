@@ -53,8 +53,8 @@ $L boot nbft FILE [--nbft-ssns ...]        # write the NBFT of a case
   release or after a change to `scripts/release.sh`: sync both trees and
   `lab release-test --libnvme LIB --cli CLI` (nothing is released; not
   for nvme-cli master).
-- `ci` images: debian, tumbleweed, fedora, ... (`ghcr.io/linux-nvme/*`),
-  for single runs (`lab ci debian N -- scripts/update-docs.sh`).
+- `ci` images: debian, tumbleweed, fedora, ...
+  (`ghcr.io/linux-nvme/containers/nvme-cli-*`), for single runs (`lab ci debian N -- scripts/update-docs.sh`).
   `--pull` first if the image may be old. Default Docker network on
   nvme has no DNS: for apt/pip or a subproject add `--network host`.
 - nvme has docker, not podman. Screenshots of a static HTML page (no

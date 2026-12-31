@@ -68,8 +68,8 @@ or `lab cp -r dir nvme:/root/scratch/`: scp with the lab's key.
 
 ### CI parity before a push
 
-nvme-cli's CI runs in its own images (`ghcr.io/linux-nvme/*`); `lab ci`
-runs a command in one of them on a synced tree:
+nvme-cli's CI runs in its own images (`ghcr.io/linux-nvme/containers/nvme-cli-*`);
+`lab ci` runs a command in one of them on a synced tree:
 
 ```
 lab ci debian pr-4376 -- scripts/build.sh -b release -c gcc
