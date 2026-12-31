@@ -618,7 +618,7 @@ def tree_info(cfg, host, name):
 
 
 NM_BUILDER = 'lab-nm-build'
-NM_BUILD_IMAGE = 'ghcr.io/linux-nvme/tumbleweed:latest'
+NM_BUILD_IMAGE = 'ghcr.io/linux-nvme/containers/nvme-cli-tumbleweed:latest'
 
 
 def build_nm(cfg, host, tree, slot=Slot()):

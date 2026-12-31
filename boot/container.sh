@@ -13,7 +13,7 @@
 # instead of installing the packages again.
 set -eu
 
-CI_IMAGE=ghcr.io/linux-nvme/tumbleweed:latest
+CI_IMAGE=ghcr.io/linux-nvme/containers/nvme-cli-tumbleweed:latest
 # The initrd uses systemd and systemd-networkd with a static ip=, or
 # network-legacy (boot.sh --network legacy), which needs dhclient
 # (dhcp-client) and arping (iputils), or network-manager (--network nm).
